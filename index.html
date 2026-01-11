@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>IT Flashcard Web</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg,#4facfe,#00f2fe);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+
+.card {
+  background: white;
+  width: 560px;
+  padding: 30px;
+  border-radius: 15px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+  text-align: center;
+}
+
+.question {
+  font-size: 38px;
+  font-weight: bold;
+  margin-bottom: 20px;
+}
+
+input {
+  width: 100%;
+  padding: 14px;
+  font-size: 18px;
+  text-align: center;
+}
+
+button {
+  margin: 6px;
+  padding: 8px 18px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.result {
+  margin-top: 15px;
+  font-weight: bold;
+}
+
+.answer {
+  margin-top: 10px;
+  text-align: left;
+}
+
+.phonetic {
+  font-style: italic;
+  color: #555;
+  margin-left: 10px;
+}
+</style>
+</head>
+<body>
+
+<div class="card">
+
+<div id="menu">
+  <h2>Choose Part</h2>
+  <button onclick="start(0)">📘 Part 1</button>
+  <button onclick="start(1)">📗 Part 2</button>
+  <button onclick="start(2)">📕 Part 3</button>
+</div>
+
+<div id="quiz" style="display:none;">
+  <div class="question" id="q"></div>
+  <input id="input" placeholder="Type the full form here">
+  <br>
+  <button onclick="check()">Check</button>
+  <button onclick="next()">Next</button>
+  <button onclick="back()">⬅ Back</button>
+
+  <div class="result" id="res"></div>
+  <div class="answer" id="ans"></div>
+</div>
+
+</div>
+
+<script>
+const allData = [
+ {q:"CAL", a:["Computer-Aided Learning"], p:["/kəmˈpjuːtər ˈeɪdɪd ˈlɜːrnɪŋ/"], v:"Học tập có sự hỗ trợ của máy tính"},
+ {q:"CAL", a:["Computer-Assisted Learning"], p:["/kəmˈpjuːtər əˈsɪstɪd ˈlɜːrnɪŋ/"], v:"Học tập có sự hỗ trợ của máy tính"},
+ {q:"CAD", a:["Computer-Aided Design"], p:["/kəmˈpjuːtər ˈeɪdɪd dɪˈzaɪn/"], v:"Thiết kế có sự trợ giúp của máy tính"},
+ {q:"CAM", a:["Computer-Aided Manufacturing"], p:["/kəmˈpjuːtər ˈeɪdɪd ˌmænjuˈfæktʃərɪŋ/"], v:"Sản xuất có sự trợ giúp của máy tính"},
+ {q:"CIM", a:["Computer-Integrated Manufacturing"], p:["/kəmˈpjuːtər ˈɪntɪɡreɪtɪd ˌmænjuˈfæktʃərɪŋ/"], v:"Sản xuất tích hợp bằng máy tính"},
+ {q:"PID", a:["Proportional-Integral-Derivative"], p:["/prəˈpɔːrʃənəl ˈɪntɪɡrəl dɪˈrɪvətɪv/"], v:"Bộ điều khiển tỉ lệ – tích phân – vi phân"},
+ {q:"URL", a:["Uniform Resource Locator"], p:["/ˈjuːnɪfɔːrm rɪˈzɔːrs loʊˈkeɪtər/"], v:"Địa chỉ tài nguyên trên Internet"},
+ {q:"HTTP", a:["Hypertext Transfer Protocol"], p:["/ˈhaɪpərtɛkst ˈtrænsfɜːr ˈproʊtəkɒl/"], v:"Giao thức truyền siêu văn bản"},
+ {q:"HTTPS", a:["Hypertext Transfer Protocol Secure"], p:["/ˈhaɪpərtɛkst ˈtrænsfɜːr ˈproʊtəkɒl sɪˈkjʊr/"], v:"Giao thức truyền siêu văn bản bảo mật"},
+ {q:"HTML", a:["Hypertext Markup Language"], p:["/ˈhaɪpərtɛkst ˈmɑːrkʌp ˈlæŋɡwɪdʒ/"], v:"Ngôn ngữ đánh dấu siêu văn bản"},
+ {q:"ISP", a:["Internet Service Provider"], p:["/ˈɪntərnɛt ˈsɜːrvɪs prəˈvaɪdər/"], v:"Nhà cung cấp dịch vụ Internet"},
+ {q:"WAN", a:["Wide Area Network"], p:["/waɪd ˈɛriə ˈnɛtwɜːrk/"], v:"Mạng diện rộng"},
+ {q:"WWW", a:["World Wide Web"], p:["/wɜːrld waɪd wɛb/"], v:"Mạng lưới toàn cầu"},
+ {q:"RAM", a:["Random Access Memory"], p:["/ˈrændəm ˈæksɛs ˈmɛməri/"], v:"Bộ nhớ truy cập ngẫu nhiên"},
+ {q:"ROM", a:["Read-Only Memory"], p:["/riːd ˈoʊnli ˈmɛməri/"], v:"Bộ nhớ chỉ đọc"},
+ {q:"USB", a:["Universal Serial Bus"], p:["/ˌjuːnɪˈvɜːrsəl ˈsɪəriəl bʌs/"], v:"Cổng kết nối đa năng"},
+ {q:"LCD", a:["Liquid Crystal Display"], p:["/ˈlɪkwɪd ˈkrɪstl dɪˈspleɪ/"], v:"Màn hình tinh thể lỏng"},
+ {q:"DVD", a:["Digital Versatile Disc"], p:["/ˈdɪdʒɪtl ˈvɜːrsətaɪl dɪsk/"], v:"Đĩa kỹ thuật số đa năng"},
+ {q:"JPEG", a:["Joint Photographic Experts Group"], p:["/dʒɔɪnt ˌfoʊtəˈɡræfɪk ˈɛkspɜːrts ɡruːp/"], v:"Chuẩn nén hình ảnh"}
+];
+
+let part = [];
+let index = 0;
+let checked = false;
+
+function start(p){
+  document.getElementById("menu").style.display = "none";
+  document.getElementById("quiz").style.display = "block";
+  part = allData.sort(() => Math.random() - 0.5).slice(p*6, p*6+6);
+  index = 0;
+  load();
+}
+
+function load(){
+  checked = false;
+  document.getElementById("q").innerText = part[index].q;
+  document.getElementById("input").value = "";
+  document.getElementById("res").innerText = "";
+  document.getElementById("ans").innerText = "";
+}
+
+function speak(text){
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "en-US";
+  speechSynthesis.speak(u);
+}
+
+function check(){
+  let val = document.getElementById("input").value.trim();
+  let item = part[index];
+
+  document.getElementById("res").innerText =
+    item.a.includes(val) ? "✅ Correct!" : "❌ Wrong!";
+
+  document.getElementById("ans").innerHTML =
+    `<b>Correct answer:</b><br>
+     ${item.a[0]} <button onclick="speak('${item.a[0]}')">🔊</button>
+     <div class="phonetic">${item.p[0]}</div>
+     <br><b>Vietnamese meaning:</b><br>${item.v}`;
+
+  checked = true;
+}
+
+function next(){
+  if(!checked) return;
+  index++;
+  if(index < part.length){
+    load();
+  } else {
+    document.getElementById("quiz").innerHTML =
+      "<h2>🎉 Part Completed!</h2><button onclick='location.reload()'>Back to Menu</button>";
+  }
+}
+
+function back(){
+  location.reload();
+}
+</script>
+
+</body>
+</html>
